@@ -1,0 +1,6 @@
+apiVersion: v2
+name: grafana-node-exporter-ubuntu
+description: ScrapeConfig + alert rules + bargauge dashboard for node_exporter on Ubuntu hosts (kube-prometheus-stack)
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

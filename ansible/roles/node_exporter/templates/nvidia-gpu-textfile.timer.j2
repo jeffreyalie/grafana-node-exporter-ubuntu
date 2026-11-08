@@ -1,0 +1,11 @@
+# Managed by Ansible.
+[Unit]
+Description=Refresh NVIDIA GPU metrics every 15s
+
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=15s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

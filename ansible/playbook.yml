@@ -1,0 +1,27 @@
+# Installs and configures node_exporter (Ubuntu package prometheus-node-exporter)
+# on the Ubuntu hosts listed in ../hosts.yaml. GPU hosts also get an nvidia-smi
+# textfile-collector timer. SSH key: ANSIBLE_PRIVATE_KEY_FILE (from OpenBao homelab/data/ansible).
+- name: Build inventory from hosts.yaml
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ../hosts.yaml
+  tasks:
+    - name: Add targets
+      ansible.builtin.add_host:
+        name: "{{ item.name }}"
+        groups: node_targets
+        ansible_host: "{{ item.address }}"
+        node_gpu: "{{ item.gpu | default(false) }}"
+        node_exporter_port: "{{ nodeExporterPort | default(9100) }}"
+        node_allowed_source: "{{ scrapeSource }}"
+      loop: "{{ targets }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+- name: Configure node_exporter
+  hosts: node_targets
+  become: true
+  roles:
+    - node_exporter

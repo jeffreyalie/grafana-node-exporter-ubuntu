@@ -1,0 +1,4 @@
+node_exporter_port: 9100
+node_gpu: false
+node_allowed_source: ""
+node_textfile_dir: /var/lib/prometheus/node-exporter

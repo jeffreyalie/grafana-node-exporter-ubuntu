@@ -1,0 +1,121 @@
+- name: Install node_exporter (Ubuntu package)
+  ansible.builtin.apt:
+    name: prometheus-node-exporter
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create textfile collector directory
+  ansible.builtin.file:
+    path: "{{ node_textfile_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write /etc/default/prometheus-node-exporter
+  ansible.builtin.template:
+    src: prometheus-node-exporter.default.j2
+    dest: /etc/default/prometheus-node-exporter
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart node_exporter
+
+- name: Enable and start node_exporter
+  ansible.builtin.service:
+    name: prometheus-node-exporter
+    state: started
+    enabled: true
+
+# ── GPU (NVIDIA) via textfile collector ─────────────────────────────────────
+- name: Check nvidia-smi exists (GPU hosts only)
+  ansible.builtin.stat:
+    path: /usr/bin/nvidia-smi
+  register: nvsmi
+  when: node_gpu | bool
+
+- name: Fail early if a GPU host has no NVIDIA driver tools
+  ansible.builtin.fail:
+    msg: "gpu: true for {{ inventory_hostname }} but /usr/bin/nvidia-smi is missing (install the NVIDIA driver / nvidia-utils)"
+  when: node_gpu | bool and not nvsmi.stat.exists
+
+- name: Install GPU textfile script
+  ansible.builtin.copy:
+    src: nvidia-gpu-textfile.sh
+    dest: /usr/local/bin/nvidia-gpu-textfile.sh
+    owner: root
+    group: root
+    mode: "0755"
+  when: node_gpu | bool
+
+- name: Install GPU textfile service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - nvidia-gpu-textfile.service
+    - nvidia-gpu-textfile.timer
+  when: node_gpu | bool
+  notify: Reload systemd
+
+- name: Apply systemd changes now
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable GPU timer and run the script once
+  ansible.builtin.systemd:
+    name: "{{ item.name }}"
+    state: "{{ item.state }}"
+    enabled: "{{ item.enabled }}"
+  loop:
+    - { name: nvidia-gpu-textfile.timer, state: started, enabled: true }
+    - { name: nvidia-gpu-textfile.service, state: started, enabled: false }
+  when: node_gpu | bool
+
+- name: Wait for the GPU metrics file
+  ansible.builtin.wait_for:
+    path: "{{ node_textfile_dir }}/nvidia_gpu.prom"
+    timeout: 30
+  when: node_gpu | bool
+
+# Non-GPU hosts: make sure an old GPU timer/file is gone.
+- name: Stop GPU timer (non-GPU hosts)
+  ansible.builtin.systemd:
+    name: nvidia-gpu-textfile.timer
+    state: stopped
+    enabled: false
+  failed_when: false
+  when: not (node_gpu | bool)
+
+- name: Remove GPU files (non-GPU hosts)
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ node_textfile_dir }}/nvidia_gpu.prom"
+    - /etc/systemd/system/nvidia-gpu-textfile.timer
+    - /etc/systemd/system/nvidia-gpu-textfile.service
+    - /usr/local/bin/nvidia-gpu-textfile.sh
+  when: not (node_gpu | bool)
+
+# ── Firewall + self-test ────────────────────────────────────────────────────
+- name: Allow node_exporter from the scrape source (only if ufw is active)
+  ansible.builtin.shell: |
+    if ufw status | grep -q "Status: active"; then
+      ufw allow from {{ node_allowed_source }} to any port {{ node_exporter_port }} proto tcp
+    fi
+  when: node_allowed_source | length > 0
+  changed_when: false
+
+- name: Local self-test (node_exporter answers on /metrics)
+  ansible.builtin.uri:
+    url: "http://localhost:{{ node_exporter_port }}/metrics"
+    return_content: true
+  register: selftest
+  retries: 5
+  delay: 2
+  until: selftest.status == 200 and ('node_cpu_seconds_total' in selftest.content)
+  changed_when: false
