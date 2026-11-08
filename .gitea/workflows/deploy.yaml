@@ -22,6 +22,9 @@ env:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -x {0}  # Automatically traces every command in every step    
     env:
       VAULT_ADDR:      ${{ secrets.VAULT_ADDR }}
       VAULT_ROLE_ID:   ${{ secrets.VAULT_ROLE_ID }}
@@ -32,6 +35,7 @@ jobs:
 
       - name: Install jq, ssh client and ansible (if missing)
         run: |
+          # set -x # Turn on command tracing for this step only
           if ! command -v jq >/dev/null || ! command -v ansible-playbook >/dev/null || ! command -v ssh >/dev/null; then
             apt-get update -qq && apt-get install -y -qq jq ansible openssh-client
           fi
