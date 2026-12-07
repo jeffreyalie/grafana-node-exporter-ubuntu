@@ -24,10 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        shell: bash -x {0}  # Automatically traces every command in every step    
+        shell: bash -x {0}  # Automatically traces every command in every step
     env:
-      VAULT_ADDR:      ${{ secrets.VAULT_ADDR }}
-      VAULT_ROLE_ID:   ${{ secrets.VAULT_ROLE_ID }}
+      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
       VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
 
     steps:

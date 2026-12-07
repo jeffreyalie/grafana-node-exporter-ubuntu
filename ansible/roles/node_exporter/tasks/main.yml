@@ -71,8 +71,8 @@
     state: "{{ item.state }}"
     enabled: "{{ item.enabled }}"
   loop:
-    - { name: nvidia-gpu-textfile.timer, state: started, enabled: true }
-    - { name: nvidia-gpu-textfile.service, state: started, enabled: false }
+    - {name: nvidia-gpu-textfile.timer, state: started, enabled: true}
+    - {name: nvidia-gpu-textfile.service, state: started, enabled: false}
   when: node_gpu | bool
 
 - name: Wait for the GPU metrics file

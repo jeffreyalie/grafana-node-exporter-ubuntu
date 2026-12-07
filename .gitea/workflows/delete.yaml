@@ -10,15 +10,15 @@ on:
 
 env:
   RELEASE: grafana-node-exporter-ubuntu
-  NAMESPACE: monitoring
+  NAMESPACE: grafana-monitoring
 
 jobs:
   uninstall:
     if: ${{ github.event.inputs.confirm == 'remove' }}
     runs-on: ubuntu-latest
     env:
-      VAULT_ADDR:      ${{ secrets.VAULT_ADDR }}
-      VAULT_ROLE_ID:   ${{ secrets.VAULT_ROLE_ID }}
+      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
       VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
 
     steps:
