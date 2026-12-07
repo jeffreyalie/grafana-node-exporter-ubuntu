@@ -40,6 +40,9 @@ jobs:
             apt-get update -qq && apt-get install -y -qq jq ansible openssh-client
           fi
 
+      # ─────────────────────────────────────────────────────────────────────────────
+      ## Kubernetes access: helm + kubectl and installs kubectl and helm (if missing) on the runner  and sets up kubeconfig from OpenBao
+      # ─────────────────────────────────────────────────────────────────────────────
       - uses: azure/setup-helm@v4
         with:
           version: 'v3.16.4'
