@@ -60,6 +60,7 @@ jobs:
               | jq -r '.auth.client_token // empty')
           [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
           echo "::add-mask::$VAULT_TOKEN"
+          get() { curl -sk -H "X-Vault-Token: $VAULT_TOKEN" "${VAULT_ADDR}/v1/homelab/data/$1"; }
 
           # fetch kubeconfig
           mkdir -p ~/.kube
