@@ -16,89 +16,155 @@ on:
         default: true
 
 env:
-  RELEASE: grafana-node-exporter-ubuntu
-  NAMESPACE: monitoring          # same namespace as kube-prometheus-stack
+  RELEASE_NAME: grafana-node-exporter-ubuntu
+  NAMESPACE: grafana-monitoring
+  HELM_CHART_PATH: "./helm-chart"
+  HOSTS_FILES: "./hosts.yaml"
+  PLAYBOOK_FILE: "playbook.yml"
 
 jobs:
-  deploy:
+  # ----------------------------------------------------------------
+  # Job 0: yaml, helm and action linting
+  # ----------------------------------------------------------------
+  yaml-linting:
+    uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
+    with:
+      HELM_CHART_PATH: "./helm-chart"
+
+  # ----------------------------------------------------------------
+  # Job 1:Install node exporter to the ubuntu clients
+  # ----------------------------------------------------------------
+  install-node-exporter:
+    if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.configure_hosts == 'true' }}
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: bash -x {0}  # Automatically traces every command in every step
-    env:
-      VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
-      VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
-      VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
 
     steps:
-      - uses: actions/checkout@v4
+      - name: login to OpenBao - fetch kubeconfig - ansible SSH - SNMP credentials - creat namespace existingSecretName secrets
 
-      - name: Install jq, ssh client and ansible (if missing)
-        run: |
-          # set -x # Turn on command tracing for this step only
-          if ! command -v jq >/dev/null || ! command -v ansible-playbook >/dev/null || ! command -v ssh >/dev/null; then
-            apt-get update -qq && apt-get install -y -qq jq ansible openssh-client
-          fi
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
 
-      # ─────────────────────────────────────────────────────────────────────────────
-      ## Kubernetes access: helm + kubectl and installs kubectl and helm (if missing) on the runner  and sets up kubeconfig from OpenBao
-      # ─────────────────────────────────────────────────────────────────────────────
-      - uses: azure/setup-helm@v4
-        with:
-          version: 'v3.16.4'
-
-      - uses: azure/setup-kubectl@v4
-
-      # ── OpenBao: AppRole login + the two secrets we need ───────────────────
-      - name: Fetch secrets from OpenBao
         run: |
           set -euo pipefail
-          T=$(curl -sk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
-                -H "Content-Type: application/json" \
-                -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-              | jq -r '.auth.client_token')
-          if [ -z "$T" ] || [ "$T" = "null" ]; then echo "ERROR: OpenBao login failed"; exit 1; fi
-          echo "::add-mask::$T"
-          get() { curl -sk -H "X-Vault-Token: $T" "${VAULT_ADDR}/v1/homelab/data/$1"; }
 
-          mkdir -p ~/.kube ~/.ssh
-          chmod 700 ~/.ssh
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
 
-          # kubeconfig
-          get microk8s | jq -r '.data.data.kubeconfig // empty' > ~/.kube/config
+          # login to openbao and fetch vault token
+            VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
+
+          # fetch kubeconfig
+          mkdir -p ~/.kube
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/microk8s" \
+            | jq -r '.data.data.kubeconfig' > ~/.kube/config
           chmod 600 ~/.kube/config
-          [ -s ~/.kube/config ] || { echo "ERROR: homelab/data/microk8s has no kubeconfig"; exit 1; }
+          [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
+
 
           # Ansible SSH key (existing secret)
           get ansible | jq -r '.data.data.ssh_private_key // empty' > ~/.ssh/ansible_key
           chmod 600 ~/.ssh/ansible_key
           grep -q 'BEGIN' ~/.ssh/ansible_key || { echo "ERROR: homelab/data/ansible ssh_private_key is empty or not a key"; exit 1; }
 
-      - name: Verify cluster access
-        run: kubectl cluster-info
 
-      # ── Ubuntu hosts: node_exporter (+ GPU textfile timer) ─────────────────
       - name: Configure Ubuntu hosts with Ansible
-        if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.configure_hosts == 'true' }}
         run: |
           export ANSIBLE_PRIVATE_KEY_FILE="$HOME/.ssh/ansible_key"
           cd ansible
-          ansible-playbook playbook.yml
+          ansible-playbook playbook.yml   # <---- ansible uses ansible and SNMP credentials fetched from above
 
-      # ── Kubernetes: chart (ScrapeConfig, PrometheusRule, dashboard) ────────
+      - name: Cleanup kubeconfig
+        if: always()
+        run: |
+          rm -f ~/.kube/config
+
+  deploy-helm:
+    name: deploy helm
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: repo checkout
+        uses: actions/checkout@v4
+
+      - name: install helm
+        uses: azure/setup-helm@v4
+        with:
+          version: 'v3.16.4'
+
+      - name: install kubectl
+        uses: azure/setup-kubectl@v4
+
+
+      - name: login to OpenBao - fetch kubeconfig
+
+        env:
+          VAULT_ADDR: ${{ secrets.VAULT_ADDR }}
+          VAULT_ROLE_ID: ${{ secrets.VAULT_ROLE_ID }}
+          VAULT_SECRET_ID: ${{ secrets.VAULT_SECRET_ID }}
+
+        run: |
+          set -euo pipefail
+
+          : "${VAULT_ADDR:?VAULT_ADDR is required}"
+          : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
+          : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
+
+          # login to openbao and fetch vault token
+            VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+              -H "Content-Type: application/json" \
+              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+              | jq -r '.auth.client_token // empty')
+          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          echo "::add-mask::$VAULT_TOKEN"
+
+          # fetch kubeconfig
+          mkdir -p ~/.kube
+          curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
+            "${VAULT_ADDR}/v1/homelab/data/microk8s" \
+            | jq -r '.data.data.kubeconfig' > ~/.kube/config
+          chmod 600 ~/.kube/config
+          [ -s ~/.kube/config ] || { echo "empty kubeconfig"; exit 1; }
+
+
+      - name: Verify cluster access
+        run: kubectl cluster-info
+
       - name: Helm deploy
         run: |
-          helm upgrade --install "${RELEASE}" ./helm-chart \
-            --namespace "${NAMESPACE}" \
-            -f hosts.yaml \
+          helm upgrade --install "$RELEASE_NAME" "$HELM_CHART_PATH" \
+            --namespace "$NAMESPACE" \
+            -f "$HOSTS_FILE" \
             --wait --timeout 3m
 
-      - name: Show result
+      - name: Verify rollout
+        run: |
+          kubectl rollout status deployment/"$RELEASE_NAME" -n "$NAMESPACE" --timeout=90s
+          echo "$RELEASE_NAME" restarted successfully
+
+
+      - name: Verify Helm release
+        run: |
+          set -euo pipefail
+
+          STATUS=$(helm status "$RELEASE_NAME" -n "$NAMESPACE" -o json | jq -r '.info.status')
+
+          if [ "$STATUS" = "deployed" ]; then
+            echo "Helm release $RELEASE_NAME is deployed successfully"
+          else
+            echo "ERROR: Helm release status is $STATUS"
+            exit 1
+          fi
+
+      - name: Cleanup kubeconfig
         if: always()
         run: |
-          kubectl get scrapeconfig,prometheusrule -n "${NAMESPACE}" | grep "${RELEASE}" || true
-          kubectl get configmap -n "${NAMESPACE}" -l grafana_dashboard=1 | grep "${RELEASE}" || true
-
-      - name: Cleanup
-        if: always()
-        run: rm -rf ~/.kube/config ~/.ssh/ansible_key
+          rm -f ~/.kube/config
