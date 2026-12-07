@@ -1,13 +1,13 @@
 name: Deploy grafana-node-exporter-ubuntu
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'helm-chart/**'
-      - 'ansible/**'
-      - 'hosts.yaml'
-      - '.gitea/workflows/deploy.yaml'
+  # push:
+  #   branches: [main]
+  #   paths:
+  #     - 'helm-chart/**'
+  #     - 'ansible/**'
+  #     - 'hosts.yaml'
+  #     - '.gitea/workflows/deploy.yaml'
   workflow_dispatch:
     inputs:
       configure_hosts:
