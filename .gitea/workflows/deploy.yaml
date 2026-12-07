@@ -19,7 +19,7 @@ env:
   RELEASE_NAME: grafana-node-exporter-ubuntu
   NAMESPACE: grafana-monitoring
   HELM_CHART_PATH: "./helm-chart"
-  HOSTS_FILES: "./hosts.yaml"
+  HOSTS_FILES: "hosts.yaml"
   PLAYBOOK_FILE: "playbook.yml"
 
 jobs:
@@ -53,14 +53,13 @@ jobs:
           : "${VAULT_ROLE_ID:?VAULT_ROLE_ID is required}"
           : "${VAULT_SECRET_ID:?VAULT_SECRET_ID is required}"
 
-          # login to openbao and fetch vault token
-            VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
-              -H "Content-Type: application/json" \
-              -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
-              | jq -r '.auth.client_token // empty')
-          [ -n "$VAULT_TOKEN" ] || { echo "OpenBao login failed"; exit 1; }
+          # Login to OpenBao and fetch token
+          VAULT_TOKEN=$(curl -fsSk -X POST "${VAULT_ADDR}/v1/auth/approle/login" \
+            -H "Content-Type: application/json" \
+            -d "{\"role_id\":\"${VAULT_ROLE_ID}\",\"secret_id\":\"${VAULT_SECRET_ID}\"}" \
+            | jq -er '.auth.client_token')
+
           echo "::add-mask::$VAULT_TOKEN"
-          get() { curl -sk -H "X-Vault-Token: $VAULT_TOKEN" "${VAULT_ADDR}/v1/homelab/data/$1"; }
 
           # fetch kubeconfig
           mkdir -p ~/.kube
@@ -90,6 +89,7 @@ jobs:
       - name: Configure Ubuntu hosts with Ansible
         run: |
           export ANSIBLE_PRIVATE_KEY_FILE="$HOME/.ssh/ansible_key"
+          
           cd ansible
           ansible-playbook playbook.yml   # <---- ansible uses ansible and SNMP credentials fetched from above
 
