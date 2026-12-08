@@ -10,17 +10,23 @@ on:
   #     - '.gitea/workflows/deploy.yaml'
   workflow_dispatch:
     inputs:
-      configure_hosts:
-        description: 'Run the Ansible role first (install/configure node_exporter on the Ubuntu hosts)'
-        type: boolean
-        default: true
+      deployment_mode:
+        description: 'Select deployment mode'
+        type: choice
+        required: true
+        default: both
+        options:
+          - both
+          - only_client
+          - only_helm
 
 env:
   RELEASE_NAME: grafana-node-exporter-ubuntu
   NAMESPACE: grafana-monitoring
   HELM_CHART_PATH: "./helm-chart"
-  HOSTS_FILES: "hosts.yaml"
+  HOSTS_FILE: "hosts.yaml"
   PLAYBOOK_FILE: "playbook.yml"
+  DEPLOYMENT_MODE: ${{ inputs.deployment_mode }}
 
 jobs:
   # ----------------------------------------------------------------
@@ -35,10 +41,19 @@ jobs:
   # Job 1:Install node exporter to the ubuntu clients
   # ----------------------------------------------------------------
   install-node-exporter:
-    if: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.configure_hosts == 'true' }}
+    needs: yaml-linting
+    if: ${{ inputs.deployment_mode == 'both' || inputs.deployment_mode == 'only_client' }}
     runs-on: ubuntu-latest
 
     steps:
+
+      - name: Checkout
+        uses: actions/checkout@v4
+      
+      - name: Install ansible
+        run: |
+          apt-get update -qq && apt-get install -y ansible openssh-client
+
       - name: login to OpenBao - fetch kubeconfig - ansible SSH - SNMP credentials - creat namespace existingSecretName secrets
 
         env:
@@ -101,6 +116,24 @@ jobs:
 
   deploy-helm:
     name: deploy helm
+    
+    needs:
+      - yaml-linting
+      - install-node-exporter
+
+    if: >-
+      ${{
+        always() &&
+        needs.yaml-linting.result == 'success' &&
+        (
+          inputs.deployment_mode == 'only_helm' ||
+          (
+            inputs.deployment_mode == 'both' &&
+            needs.install-node-exporter.result == 'success'
+          )
+        )
+      }}
+
     runs-on: ubuntu-latest
 
     steps:
@@ -156,12 +189,6 @@ jobs:
             --namespace "$NAMESPACE" \
             -f "$HOSTS_FILE" \
             --wait --timeout 3m
-
-      - name: Verify rollout
-        run: |
-          kubectl rollout status deployment/"$RELEASE_NAME" -n "$NAMESPACE" --timeout=90s
-          echo "$RELEASE_NAME" restarted successfully
-
 
       - name: Verify Helm release
         run: |
