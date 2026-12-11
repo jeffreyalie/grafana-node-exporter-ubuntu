@@ -51,9 +51,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install ansible
-        run: |
-          apt-get update -qq && apt-get install -y ansible openssh-client
+      # - name: Install ansible
+      #   run: |
+      #     apt-get update -qq && apt-get install -y ansible openssh-client
 
       - name: login to OpenBao - fetch kubeconfig - ansible SSH - SNMP credentials - creat namespace existingSecretName secrets
 
@@ -141,13 +141,13 @@ jobs:
       - name: repo checkout
         uses: actions/checkout@v4
 
-      - name: install helm
-        uses: azure/setup-helm@v4
-        with:
-          version: 'v3.16.4'
+      # - name: install helm
+      #   uses: azure/setup-helm@v4
+      #   with:
+      #     version: 'v3.16.4'
 
-      - name: install kubectl
-        uses: azure/setup-kubectl@v4
+      # - name: install kubectl
+      #   uses: azure/setup-kubectl@v4
 
 
       - name: login to OpenBao - fetch kubeconfig
