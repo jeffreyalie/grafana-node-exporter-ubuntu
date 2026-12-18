@@ -11,13 +11,12 @@ on:
   workflow_dispatch:
     inputs:
       release_name:
-        Description: 'Select release names for Servers or Clients'
+        Description: 'Select release names for or Clients'
         type: choice
         default: '-- select --'
         options:
           - '-- select --'
           - grafana-node-exporter-ubuntu
-          - grafana-node-exported-servers
 
       deployment_mode:
         description: 'Select deployment mode'
