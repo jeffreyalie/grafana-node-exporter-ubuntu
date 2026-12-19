@@ -1,0 +1,9 @@
+# IP the Prometheus pod's traffic leaves from (the MicroK8s node).
+# Used for the ufw rule on each Ubuntu host (tcp/nodeExporterPort).
+scrapeSource: 10.206.213.243
+
+# Port node_exporter listens on (Ansible) and Prometheus scrapes (Helm).
+nodeExporterPort: 9100
+
+node_gpu: false
+node_textfile_dir: /var/lib/prometheus/node-exporter

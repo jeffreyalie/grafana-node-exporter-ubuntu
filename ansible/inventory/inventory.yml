@@ -1,0 +1,5 @@
+---
+all:
+  children:
+    node_targets:
+      hosts: {}

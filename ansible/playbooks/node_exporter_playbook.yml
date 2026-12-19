@@ -6,13 +6,15 @@
   connection: local
   gather_facts: false
   vars_files:
-    - ../hosts.yaml
+    - "{{ playbook_dir }}/../../hosts.yaml"
+    - "{{ playbook_dir }}/../inventory/group_vars/node_targets/main.yml"
   tasks:
     - name: Add targets
       ansible.builtin.add_host:
         name: "{{ item.name }}"
         groups: node_targets
         ansible_host: "{{ item.address }}"
+        ansible_user: ansible
         node_gpu: "{{ item.gpu | default(false) }}"
         node_exporter_port: "{{ nodeExporterPort | default(9100) }}"
         node_allowed_source: "{{ scrapeSource }}"

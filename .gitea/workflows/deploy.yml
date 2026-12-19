@@ -34,7 +34,7 @@ env:
   NAMESPACE: grafana-monitoring
   HELM_CHART_PATH: "./helm-chart"
   HOSTS_FILE: "hosts.yaml"
-  PLAYBOOK_FILE: "playbook.yml"
+  PLAYBOOK_FILE: "playbooks/node_exporter_playbook.yml"
   DEPLOYMENT_MODE: ${{ inputs.deployment_mode }}
 
 jobs:
@@ -100,11 +100,11 @@ jobs:
 
           curl -fsSk -H "X-Vault-Token: ${VAULT_TOKEN}" \
             "${VAULT_ADDR}/v1/homelab/data/ansible" \
-            | jq -er '.data.data.ssh_private_key' > ~/.ssh/ansible_key
+            | jq -er '.data.data.ssh_private_key' > ~/.ssh/id_ed25519
 
-          chmod 600 ~/.ssh/ansible_key
+          chmod 600 ~/.ssh/id_ed25519
 
-          [ -s ~/.ssh/ansible_key ] || {
+          [ -s ~/.ssh/id_ed25519 ] || {
             echo "ERROR: empty ssh_private_key"
             exit 1
           }
@@ -112,17 +112,16 @@ jobs:
           echo "Ansible SSH private key fetched successfully"
 
       - name: Configure Ubuntu hosts with Ansible
+        working-directory: "ansible"
         run: |
-          export ANSIBLE_PRIVATE_KEY_FILE="$HOME/.ssh/ansible_key"
 
-          cd ansible
-          ansible-playbook playbook.yml   # <---- ansible uses ansible and SNMP credentials fetched from above
+          ansible-playbook "$PLAYBOOK_FILE"   # <---- ansible uses ansible key fetched from above
 
       - name: Cleanup kubeconfig
         if: always()
         run: |
           rm -f ~/.kube/config
-          rm -f ~/.ssh/ansible_key
+          rm -f ~/.ssh/id_ed25519
 
   deploy-helm:
     name: deploy helm
