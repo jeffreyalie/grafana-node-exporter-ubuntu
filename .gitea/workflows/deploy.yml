@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       release_name:
-        Description: 'Select release names for or Clients'
+        description: 'Select release names for or Clients'
         type: choice
         default: '-- select --'
         options:
