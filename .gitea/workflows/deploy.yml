@@ -42,16 +42,24 @@ jobs:
   # Job 0: yaml, helm and action linting
   # ----------------------------------------------------------------
   yaml-linting:
-    if: ${{ inputs.release_name != '-- select --' && inputs.deployment_mode != '-- select --' }}
+    if: ${{ inputs.release_name != '-- select --' || inputs.deployment_mode != '-- select --' }}
     uses: admin/reusable-linting/.gitea/workflows/lint.yaml@main
     with:
       HELM_CHART_PATH: "./helm-chart"
+
+  ansible-linting:
+    if: ${{ inputs.deployment_mode == 'both' || inputs.deployment_mode == 'only_client' }}
+    needs: yaml-linting
+    uses: admin/reusable-linting/.gitea/workflows/ansible_lint.yaml@main
+    with:
+      WORKING_DIR: "ansible"
+      ANSIBLE_FILE: "playbooks/node_exporter_playbook.yml"
 
   # ----------------------------------------------------------------
   # Job 1:Install node exporter to the ubuntu clients
   # ----------------------------------------------------------------
   install-node-exporter:
-    needs: yaml-linting
+    needs: ansible-linting
     if: ${{ inputs.deployment_mode == 'both' || inputs.deployment_mode == 'only_client' }}
     runs-on: ubuntu-latest
 
