@@ -127,8 +127,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 + count by (host) (job=\"{{ .Release.Name }}\", ALERTS{alertstate=\"firing\", severity=\"critical\", alertname=~\"Ubuntu.*\", host=~\"$host\"})\nor\n100 + 0 * max by (host) (up{job=\"{{ .Release.Name }}\", host=~\"$host\"})",
-          "legendFormat": "{{host}}",
+          "expr": "100 + count by (host) (ALERTS{job=\"{{ .Release.Name }}\", alertstate=\"firing\", severity=\"critical\", alertname=~\"Ubuntu.*\", host=~\"$host\"})\nor\n100 + 0 * max by (host) (up{job=\"{{ .Release.Name }}\", host=~\"$host\"})",
+          "legendFormat": "{{ \"{{\" }}host{{ \"}}\" }}",
           "instant": true,
           "range": false
         }
@@ -207,7 +207,7 @@
             "uid": "prometheus"
           },
           "expr": "100 * (1 - avg by (host) (rate(node_cpu_seconds_total{job=\"{{ .Release.Name }}\", mode=\"idle\", host=~\"$host\"}[5m])))",
-          "legendFormat": "{{host}}",
+          "legendFormat": "{{ \"{{\" }}host{{ \"}}\" }}",
           "instant": true,
           "range": false
         }
@@ -285,8 +285,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\"} / node_memory_MemTotal_bytes{host=~\"$host\"})",
-          "legendFormat": "{{host}}",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\"} / node_memory_MemTotal_bytes{job=\"{{ .Release.Name }}\",host=~\"$host\"})",
+          "legendFormat": "{{ \"{{\" }}host{{ \"}}\" }}",
           "instant": true,
           "range": false
         }
@@ -364,8 +364,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_memory_SwapFree_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\"} / node_memory_SwapTotal_bytes{host=~\"$host\"}) and node_memory_SwapTotal_bytes{host=~\"$host\"} > 0",
-          "legendFormat": "{{host}}",
+          "expr": "100 * (1 - node_memory_SwapFree_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\"} / node_memory_SwapTotal_bytes{job=\"{{ .Release.Name }}\",host=~\"$host\"}) and node_memory_SwapTotal_bytes{job=\"{{ .Release.Name }}\",host=~\"$host\"} > 0",
+          "legendFormat": "{{ \"{{\" }}host{{ \"}}\" }}",
           "instant": true,
           "range": false
         }
@@ -443,8 +443,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"} / node_filesystem_size_bytes{host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"}) and node_filesystem_size_bytes{host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"} > 0",
-          "legendFormat": "{{host}} {{mountpoint}}",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"} / node_filesystem_size_bytes{job=\"{{ .Release.Name }}\",host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"}) and node_filesystem_size_bytes{job=\"{{ .Release.Name }}\",host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"} > 0",
+          "legendFormat": "{{ \"{{\" }}host{{ \"}}\" }} {{ \"{{\" }}mountpoint{{ \"}}\" }}",
           "instant": true,
           "range": false
         }
@@ -523,7 +523,7 @@
             "uid": "prometheus"
           },
           "expr": "node_nvidia_gpu_utilization_percent{job=\"{{ .Release.Name }}\", host=~\"$host\"}",
-          "legendFormat": "{{host}} GPU{{gpu}}",
+          "legendFormat": "{{ \"{{\" }}host{{ \"}}\" }} GPU{{ \"{{\" }}gpu{{ \"}}\" }}",
           "instant": true,
           "range": false
         }
@@ -601,8 +601,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * node_nvidia_gpu_memory_used_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\"} / node_nvidia_gpu_memory_total_bytes{host=~\"$host\"}",
-          "legendFormat": "{{host}} GPU{{gpu}}",
+          "expr": "100 * node_nvidia_gpu_memory_used_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\"} / node_nvidia_gpu_memory_total_bytes{job=\"{{ .Release.Name }}\",host=~\"$host\"}",
+          "legendFormat": "{{ \"{{\" }}host{{ \"}}\" }} GPU{{ \"{{\" }}gpu{{ \"}}\" }}",
           "instant": true,
           "range": false
         }
@@ -681,7 +681,7 @@
             "uid": "prometheus"
           },
           "expr": "node_nvidia_gpu_temperature_celsius{job=\"{{ .Release.Name }}\", host=~\"$host\"}",
-          "legendFormat": "{{host}} GPU{{gpu}}",
+          "legendFormat": "{{ \"{{\" }}host{{ \"}}\" }} GPU{{ \"{{\" }}gpu{{ \"}}\" }}",
           "instant": true,
           "range": false
         }
