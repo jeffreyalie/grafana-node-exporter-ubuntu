@@ -1,5 +1,5 @@
 {
-  "uid": "ubuntu-node",
+  "uid": "ubuntu-node-exporter",
   "title": "Ubuntu hosts (node_exporter)",
   "tags": [
     "node_exporter",
