@@ -25,6 +25,7 @@ spec:
           for: {{ .duration }}
           labels:
             severity: warning
+            monitoring_release: {{ .Release.Name | quote }}
           annotations:
             summary: {{ .summary | quote }}
         - alert: {{ .name }}Critical
@@ -33,6 +34,7 @@ spec:
           for: {{ .duration }}
           labels:
             severity: critical
+            monitoring_release: {{ .Release.Name | quote }}
           annotations:
             summary: {{ .summary | quote }}
         {{- end }}
