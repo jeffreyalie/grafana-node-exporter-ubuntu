@@ -8,5 +8,5 @@ metadata:
     grafana_dashboard: "1"
 data:
   ubuntu-node.json: |-
-{{ .Files.Get "dashboards/ubuntu-node.json" | indent 4 }}
+{{- tpl (.Files.Get "dashboards/ubuntu-stork-nodes.json") . | nindent 4 }}
 {{- end }}
