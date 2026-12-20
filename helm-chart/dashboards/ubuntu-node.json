@@ -206,7 +206,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - avg by (host) (rate(node_cpu_seconds_total{mode=\"idle\", host=~\"$host\"}[5m])))",
+          "expr": "100 * (1 - avg by (host) (rate(node_cpu_seconds_total{job=\"{{ .Release.Name }}\", mode=\"idle\", host=~\"$host\"}[5m])))",
           "legendFormat": "{{host}}",
           "instant": true,
           "range": false
@@ -285,7 +285,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes{host=~\"$host\"} / node_memory_MemTotal_bytes{host=~\"$host\"})",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\"} / node_memory_MemTotal_bytes{host=~\"$host\"})",
           "legendFormat": "{{host}}",
           "instant": true,
           "range": false
@@ -364,7 +364,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_memory_SwapFree_bytes{host=~\"$host\"} / node_memory_SwapTotal_bytes{host=~\"$host\"}) and node_memory_SwapTotal_bytes{host=~\"$host\"} > 0",
+          "expr": "100 * (1 - node_memory_SwapFree_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\"} / node_memory_SwapTotal_bytes{host=~\"$host\"}) and node_memory_SwapTotal_bytes{host=~\"$host\"} > 0",
           "legendFormat": "{{host}}",
           "instant": true,
           "range": false
@@ -443,7 +443,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - node_filesystem_avail_bytes{host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"} / node_filesystem_size_bytes{host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"}) and node_filesystem_size_bytes{host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"} > 0",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"} / node_filesystem_size_bytes{host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"}) and node_filesystem_size_bytes{host=~\"$host\",fstype!~\"tmpfs|ramfs|fuse.*\",mountpoint!~\"/run.*|/snap.*\"} > 0",
           "legendFormat": "{{host}} {{mountpoint}}",
           "instant": true,
           "range": false
@@ -522,7 +522,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "node_nvidia_gpu_utilization_percent{host=~\"$host\"}",
+          "expr": "node_nvidia_gpu_utilization_percent{job=\"{{ .Release.Name }}\", host=~\"$host\"}",
           "legendFormat": "{{host}} GPU{{gpu}}",
           "instant": true,
           "range": false
@@ -601,7 +601,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * node_nvidia_gpu_memory_used_bytes{host=~\"$host\"} / node_nvidia_gpu_memory_total_bytes{host=~\"$host\"}",
+          "expr": "100 * node_nvidia_gpu_memory_used_bytes{job=\"{{ .Release.Name }}\", host=~\"$host\"} / node_nvidia_gpu_memory_total_bytes{host=~\"$host\"}",
           "legendFormat": "{{host}} GPU{{gpu}}",
           "instant": true,
           "range": false
@@ -680,7 +680,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "node_nvidia_gpu_temperature_celsius{host=~\"$host\"}",
+          "expr": "node_nvidia_gpu_temperature_celsius{job=\"{{ .Release.Name }}\", host=~\"$host\"}",
           "legendFormat": "{{host}} GPU{{gpu}}",
           "instant": true,
           "range": false

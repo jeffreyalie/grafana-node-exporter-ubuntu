@@ -1,3 +1,4 @@
+
 {{- if .Values.alerts.enabled }}
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -5,7 +6,7 @@ metadata:
   name: {{ .Release.Name }}
   namespace: {{ .Release.Namespace }}
   labels:
-    release: {{ .Values.prometheusRelease }}
+    release: {{ .Values.prometheusRelease | quote }}
 spec:
   groups:
     - name: {{ .Release.Name }}
@@ -15,8 +16,10 @@ spec:
           for: 2m
           labels:
             severity: critical
+            monitoring_release: {{ .Release.Name | quote }}
           annotations:
             summary: {{ "node_exporter on {{ $labels.host }} ({{ $labels.instance }}) is unreachable" | quote }}
+
         {{- range .Values.alerts.rules }}
         {{- $expr := .expr | replace "__FS_FILTER__" $.Values.storage.filter }}
         - alert: {{ .name }}Warning
@@ -25,16 +28,17 @@ spec:
           for: {{ .duration }}
           labels:
             severity: warning
-            monitoring_release: {{ .Release.Name | quote }}
+            monitoring_release: {{ $.Release.Name | quote }}
           annotations:
             summary: {{ .summary | quote }}
+
         - alert: {{ .name }}Critical
           expr: |
             ({{ $expr }}) > {{ .critical }}
           for: {{ .duration }}
           labels:
             severity: critical
-            monitoring_release: {{ .Release.Name | quote }}
+            monitoring_release: {{ $.Release.Name | quote }}
           annotations:
             summary: {{ .summary | quote }}
         {{- end }}
