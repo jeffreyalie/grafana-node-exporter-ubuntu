@@ -218,7 +218,7 @@ jobs:
           STATUS=$(helm status "$RELEASE_NAME" -n "$NAMESPACE" -o json | jq -r '.info.status')
 
           if [ "$STATUS" = "deployed" ]; then
-            echo "Helm release $RELEASE_NAME is deployed successfully"
+            echo "Helm release $RELEASE_NAME is deployed successfully on namespace $NAMESPACE"
           else
             echo "ERROR: Helm release status is $STATUS"
             exit 1
