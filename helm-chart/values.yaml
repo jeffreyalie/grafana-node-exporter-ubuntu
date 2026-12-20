@@ -1,4 +1,5 @@
-# Filled from hosts.yaml:  helm upgrade --install ... -f hosts.yaml
+---
+# Targets are supplied by hosts.yaml during Helm deployment.
 targets: []
 nodeExporterPort: 9100
 
@@ -6,11 +7,10 @@ scrape:
   interval: 30s
   timeout: 20s
 
-# Label the existing kube-prometheus-stack uses to select ScrapeConfigs / PrometheusRules
+# Existing kube-prometheus-stack release.
 prometheusRelease: kube-prometheus-stack
 
-# Label matchers for the filesystems shown/alerted on. Excludes tmpfs, /run, /snap.
-# Keep in sync with the dashboard queries (helm-chart/dashboards/ubuntu-node.json).
+# Filesystem filters shared with the Grafana dashboard.
 storage:
   filter: 'fstype!~"tmpfs|ramfs|fuse.*",mountpoint!~"/run.*|/snap.*"'
 
@@ -19,46 +19,53 @@ dashboard:
 
 alerts:
   enabled: true
+
   # Each rule generates <name>Warning and <name>Critical.
   rules:
     - name: UbuntuCpuUsed
-      expr: '100 * (1 - avg by (host, instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])))'
+      expr: '100 * (1 - avg by (host, instance) (rate(node_cpu_seconds_total{__JOB_FILTER__,mode="idle"}[5m])))'
       warning: 80
       critical: 90
       duration: 5m
       summary: "CPU used on {{ $labels.host }} is high"
+
     - name: UbuntuRamUsed
-      expr: '100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)'
+      expr: '100 * (1 - node_memory_MemAvailable_bytes{__JOB_FILTER__} / node_memory_MemTotal_bytes{__JOB_FILTER__})'
       warning: 80
       critical: 90
       duration: 5m
       summary: "RAM used on {{ $labels.host }} is high"
+
     - name: UbuntuSwapUsed
-      expr: '100 * (1 - node_memory_SwapFree_bytes / node_memory_SwapTotal_bytes) and node_memory_SwapTotal_bytes > 0'
+      expr: '100 * (1 - node_memory_SwapFree_bytes{__JOB_FILTER__} / node_memory_SwapTotal_bytes{__JOB_FILTER__}) and node_memory_SwapTotal_bytes{__JOB_FILTER__} > 0'
       warning: 80
       critical: 90
       duration: 10m
       summary: "Swap used on {{ $labels.host }} is high"
+
     - name: UbuntuStorageUsed
-      expr: '100 * (1 - node_filesystem_avail_bytes{__FS_FILTER__} / node_filesystem_size_bytes{__FS_FILTER__}) and node_filesystem_size_bytes{__FS_FILTER__} > 0'
+      expr: '100 * (1 - node_filesystem_avail_bytes{__JOB_FILTER__,__FS_FILTER__} / node_filesystem_size_bytes{__JOB_FILTER__,__FS_FILTER__}) and node_filesystem_size_bytes{__JOB_FILTER__,__FS_FILTER__} > 0'
       warning: 80
       critical: 90
       duration: 10m
       summary: "Filesystem {{ $labels.mountpoint }} on {{ $labels.host }} is filling up"
+
     - name: UbuntuGpuUtil
-      expr: 'node_nvidia_gpu_utilization_percent'
+      expr: 'node_nvidia_gpu_utilization_percent{__JOB_FILTER__}'
       warning: 80
       critical: 90
       duration: 5m
       summary: "GPU {{ $labels.gpu }} utilisation on {{ $labels.host }} is high"
+
     - name: UbuntuGpuMemory
-      expr: '100 * node_nvidia_gpu_memory_used_bytes / node_nvidia_gpu_memory_total_bytes'
+      expr: '100 * node_nvidia_gpu_memory_used_bytes{__JOB_FILTER__} / node_nvidia_gpu_memory_total_bytes{__JOB_FILTER__}'
       warning: 80
       critical: 90
       duration: 5m
       summary: "GPU {{ $labels.gpu }} memory on {{ $labels.host }} is high"
+
     - name: UbuntuGpuTemp
-      expr: 'node_nvidia_gpu_temperature_celsius'
+      expr: 'node_nvidia_gpu_temperature_celsius{__JOB_FILTER__}'
       warning: 75
       critical: 85
       duration: 5m

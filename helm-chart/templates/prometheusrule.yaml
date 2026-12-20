@@ -20,7 +20,10 @@ spec:
             summary: {{ "node_exporter on {{ $labels.host }} ({{ $labels.instance }}) is unreachable" | quote }}
 
         {{- range .Values.alerts.rules }}
-        {{- $expr := .expr | replace "__FS_FILTER__" $.Values.storage.filter }}
+        {{- $expr := .expr
+            | replace "__FS_FILTER__" $.Values.storage.filter
+            | replace "__JOB_FILTER__" (printf "job=%q" $.Release.Name)
+        }}
         - alert: {{ .name }}Warning
           expr: |
             ({{ $expr }}) > {{ .warning }}
